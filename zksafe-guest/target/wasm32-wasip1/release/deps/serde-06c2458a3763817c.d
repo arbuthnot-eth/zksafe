@@ -1,0 +1,14 @@
+/home/brandon/Dev/workspace/zksafe/zksafe-guest/target/wasm32-wasip1/release/deps/serde-06c2458a3763817c.d: /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/lib.rs /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/integer128.rs /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/mod.rs /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/de.rs /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/ser.rs /home/brandon/Dev/workspace/zksafe/zksafe-guest/target/wasm32-wasip1/release/build/serde-50f88c5889c83ea3/out/private.rs
+
+/home/brandon/Dev/workspace/zksafe/zksafe-guest/target/wasm32-wasip1/release/deps/libserde-06c2458a3763817c.rlib: /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/lib.rs /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/integer128.rs /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/mod.rs /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/de.rs /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/ser.rs /home/brandon/Dev/workspace/zksafe/zksafe-guest/target/wasm32-wasip1/release/build/serde-50f88c5889c83ea3/out/private.rs
+
+/home/brandon/Dev/workspace/zksafe/zksafe-guest/target/wasm32-wasip1/release/deps/libserde-06c2458a3763817c.rmeta: /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/lib.rs /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/integer128.rs /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/mod.rs /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/de.rs /home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/ser.rs /home/brandon/Dev/workspace/zksafe/zksafe-guest/target/wasm32-wasip1/release/build/serde-50f88c5889c83ea3/out/private.rs
+
+/home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/lib.rs:
+/home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/integer128.rs:
+/home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/mod.rs:
+/home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/de.rs:
+/home/brandon/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.228/src/private/ser.rs:
+/home/brandon/Dev/workspace/zksafe/zksafe-guest/target/wasm32-wasip1/release/build/serde-50f88c5889c83ea3/out/private.rs:
+
+# env-dep:OUT_DIR=/home/brandon/Dev/workspace/zksafe/zksafe-guest/target/wasm32-wasip1/release/build/serde-50f88c5889c83ea3/out
