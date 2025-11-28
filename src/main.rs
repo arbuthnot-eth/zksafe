@@ -12,11 +12,22 @@ const CLIENT_ID: &str = "348702127197076477";
 const ZITADEL_PUBKEY: &str = "76a980d2fcf58e548a50f6afdc9c9f80052e5561a97eb7f700cb5825078093bb"; 
 const ZITADEL_ISS: &str = "https://zksafe-0rjmgm.us1.zitadel.cloud";
 
-/// SHA256-based identity commitment
-fn compute_identity_seed(iss: &str, sub: &str, aud: &str, salt: &str) -> [u8; 32] {
+/// Hash issuer to hide which IdP is being used
+fn hash_issuer(iss: &str) -> [u8; 32] {
+    let mut hasher = Sha256::new();
+    hasher.update(b"zksafe_iss:");
+    hasher.update(iss.as_bytes());
+    let result = hasher.finalize();
+    let mut hash = [0u8; 32];
+    hash.copy_from_slice(&result);
+    hash
+}
+
+/// SHA256-based identity commitment with hashed issuer
+fn compute_identity_seed(iss_hash: &[u8; 32], sub: &str, aud: &str, salt: &str) -> [u8; 32] {
     let mut hasher = Sha256::new();
     hasher.update(b"zksafe_v1:");
-    hasher.update(iss.as_bytes());
+    hasher.update(iss_hash);
     hasher.update(b":sub:");
     hasher.update(sub.as_bytes());
     hasher.update(b":");
@@ -30,14 +41,13 @@ fn compute_identity_seed(iss: &str, sub: &str, aud: &str, salt: &str) -> [u8; 32
     seed
 }
 
-/// Derive zkLogin address
-fn derive_zklogin_address(iss: &str, identity_seed: &[u8; 32]) -> String {
+/// Derive zkLogin address using hashed issuer (more privacy)
+fn derive_zklogin_address(iss_hash: &[u8; 32], identity_seed: &[u8; 32]) -> String {
     use blake2::{Blake2b, Digest as Blake2Digest};
     let mut hasher = Blake2b::<blake2::digest::consts::U32>::new();
     hasher.update(&[0x05]); // zkLogin flag
-    let iss_bytes = iss.as_bytes();
-    hasher.update(&[iss_bytes.len() as u8]);
-    hasher.update(iss_bytes);
+    hasher.update(&[32u8]); // iss_hash length
+    hasher.update(iss_hash); // Use hash instead of raw issuer
     hasher.update(identity_seed);
     
     let result = hasher.finalize();
@@ -63,10 +73,24 @@ fn main() {
     let ephemeral_bytes: [u8; 32] = verifying_key.to_bytes();
     let ephemeral_hex = hex::encode(ephemeral_bytes);
 
-    // Generate salt
-    let mut salt_bytes = [0u8; 8];
-    OsRng.fill(&mut salt_bytes);
-    let salt_hex = hex::encode(salt_bytes);
+    // Derive salt from password (deterministic - same password = same address)
+    // Check for ZKSAFE_PASSWORD env var first (for scripts), then prompt
+    let password = std::env::var("ZKSAFE_PASSWORD").unwrap_or_else(|_| {
+        print!("🔑 Enter your zkLogin password: ");
+        std::io::Write::flush(&mut std::io::stdout()).unwrap();
+        rpassword::read_password().expect("Failed to read password")
+    });
+    
+    if password.is_empty() {
+        panic!("❌ Password cannot be empty");
+    }
+    
+    // Derive salt: SHA256("zksafe_salt:" || password)
+    let mut hasher = Sha256::new();
+    hasher.update(b"zksafe_salt_v1:");
+    hasher.update(password.as_bytes());
+    let salt_bytes = hasher.finalize();
+    let salt_hex = hex::encode(&salt_bytes[..16]); // Use first 16 bytes (128 bits)
 
     // Compute nonce binding
     let random_u64: u64 = OsRng.gen();
@@ -142,12 +166,16 @@ fn main() {
         _ => String::new(),
     };
 
-    // 4. COMPUTE IDENTITY SEED
-    let identity_seed = compute_identity_seed(ZITADEL_ISS, sub, &aud, &salt_hex);
+    // 4. COMPUTE ISSUER HASH (hides which IdP)
+    let iss_hash = hash_issuer(ZITADEL_ISS);
+    let iss_hash_hex = hex::encode(&iss_hash);
+    
+    // 5. COMPUTE IDENTITY SEED
+    let identity_seed = compute_identity_seed(&iss_hash, sub, &aud, &salt_hex);
     let identity_seed_hex = hex::encode(&identity_seed);
     
-    // 5. DERIVE ZKLOGIN ADDRESS
-    let zklogin_address = derive_zklogin_address(ZITADEL_ISS, &identity_seed);
+    // 6. DERIVE ZKLOGIN ADDRESS (using iss_hash for privacy)
+    let zklogin_address = derive_zklogin_address(&iss_hash, &identity_seed);
 
     println!("🔐 zkLogin Address Derived:");
     println!("   Address: {}", zklogin_address);
@@ -164,11 +192,15 @@ fn main() {
 
     if !prover_bin.exists() { panic!("❌ webgpu_prover not found"); }
 
+    // Args: [Pubkey, Nonce, IssHash, Seed, Salt, JWT]
+    // Private: [4, 5] = Salt and JWT hidden
+    // Public: Pubkey, Nonce, IssHash (checked against registry), Seed
     let json_input = format!(
-        r#"{{"program":"{}","shader-path":"../shader","packing":8192,"gpu-threads":1,"private-indices":[3,4],"args":[{{"str":"{}"}},{{"str":"{}"}},{{"str":"{}"}},{{"str":"{}"}},{{"str":"{}"}}]}}"#,
+        r#"{{"program":"{}","shader-path":"../shader","packing":8192,"gpu-threads":1,"private-indices":[4,5],"args":[{{"str":"{}"}},{{"str":"{}"}},{{"str":"{}"}},{{"str":"{}"}},{{"str":"{}"}},{{"str":"{}"}}]}}"#,
         wasm_abs.to_string_lossy(),
         ZITADEL_PUBKEY,
         nonce_hex,
+        iss_hash_hex,
         identity_seed_hex,
         salt_hex,
         jwt_token
@@ -215,8 +247,9 @@ fn main() {
     println!("   │ Ephemeral Pubkey:   0x{}", ephemeral_hex);
     println!("   │ Proof Merkle Root:  0x{}", merkle_root_hex);
     println!("   │ Nonce Binding:      0x{}", nonce_hex);
+    println!("   │ Issuer Hash:        0x{}", iss_hash_hex);
     println!("   │ Identity Seed:      0x{}", identity_seed_hex);
-    println!("   │ IdP (iss):          {}", ZITADEL_ISS);
+    println!("   │ IdP (iss):          [HIDDEN - hash only]");
     println!("   │ User ID (sub):      [HIDDEN]");
     println!("   │ Client ID (aud):    [HIDDEN]");
     println!("   │ Salt:               [HIDDEN]");
@@ -235,6 +268,7 @@ fn main() {
     let zklogin_data = serde_json::json!({
         "zklogin_address": zklogin_address,
         "ephemeral_pubkey": ephemeral_hex,
+        "issuer_hash": iss_hash_hex,
         "identity_seed": identity_seed_hex,
         "proof_merkle_root": merkle_root_hex,
         "nonce_binding": nonce_hex,
@@ -244,5 +278,12 @@ fn main() {
     fs::write(&data_file, serde_json::to_string_pretty(&zklogin_data).unwrap()).ok();
 
     println!("💾 Data Saved: {:?}\n", data_file);
-    println!("🎉 zkLogin Complete! Address: {}", zklogin_address);
+    println!("🎉 zkLogin Complete! Address: {}\n", zklogin_address);
+    
+    println!("🔒 Privacy Summary:");
+    println!("   ✅ Issuer (iss):    HIDDEN (only hash 0x{}... visible)", &iss_hash_hex[..16]);
+    println!("   ✅ User ID (sub):   HIDDEN");
+    println!("   ✅ Client ID (aud): HIDDEN");
+    println!("   ✅ Salt:            HIDDEN");
+    println!("\n📋 To verify on Sui, check issuer_hash against IssuerRegistry");
 }
